@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "call-captions"
+version = "0.1.0"
+description = "Explicit, process-scoped Windows playback captions"
+requires-python = ">=3.11"
+dependencies = ["vosk==0.3.45"]
+
+[project.scripts]
+call-captions = "call_captions.ui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
