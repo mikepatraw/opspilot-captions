@@ -2,9 +2,9 @@
 
 ## Status and scope
 
-This is a fresh, standalone Windows x64 source prototype. The Python UI manually selects a visible-window process candidate, starts local captions only after an explicit **Start captions**, and stops/clears with **Stop / clear**. No call app is certified yet. Candidate enumeration reads process IDs, executable basenames and creation times, not window titles or process memory.
+This is a fresh, standalone Windows x64 source prototype, development version **0.1.1**. The Python UI manually selects a visible-window process candidate, starts local captions only after an explicit **Start captions**, and stops/clears with **Stop / clear**. No call app is certified yet. Candidate enumeration reads process IDs, executable basenames and creation times, not window titles or process memory.
 
-The native backend uses Microsoft WASAPI **include-target-process-tree** loopback. It never opens a microphone or a default endpoint and has no whole-system fallback. Scope is the selected process **and its children**, not a speaker, browser tab or individual call. All playback inside that tree can appear; a brokered renderer outside it can be missed. Silence does not establish isolation.
+The native backend uses Microsoft WASAPI **include-target-process-tree** loopback. Opening loopback does not confirm that the selected app has rendering streams or that its playback is reaching captions; silence alone is not an error or grounds to broaden capture. It never opens a microphone or a default endpoint and has no whole-system fallback. Scope is the selected process **and its children**, not a speaker, browser tab or individual call. All playback inside that tree can appear; a brokered renderer outside it can be missed. Silence does not establish isolation.
 
 Capture uses 44,100 Hz stereo PCM16, downmixed in memory to mono for Vosk at the same sample rate. Native discontinuities stop the session. Captions, PCM and model state stay in process memory/pipes; there is no recording, transcript export, telemetry, automatic model download or startup registration. Stop and window-close clear displayed text. This is not a hardened privacy sandbox: Windows paging/crash dumps and third-party native internals are outside this source prototype's guarantees.
 
@@ -40,6 +40,8 @@ The native helper independently binds selected PID + creation FILETIME, holds th
 
 ## Checks (no capture)
 
+The canonical suite requires a host C++17 compiler for the inert activation-boundary fixture: `g++` on Linux or `cl` in the Windows x64 developer console. `CXX` can select an alternative GCC-compatible compiler or MSVC executable. A missing compiler is an explicit test error, not a skipped isolation check. The MSVC fixture path itself still needs Windows qualification.
+
 ```powershell
 $env:PYTHONPATH = 'src'
 py -3 -m unittest discover -s tests -v
@@ -53,7 +55,7 @@ g++ -std=c++17 -Wall -Wextra -Werror native/tests/policy_test.cpp -o build/polic
 build/policy-test
 ```
 
-These are **inert/synthetic** checks of explicit admission, duplicate Start rejection, idempotent Stop, shutdown-failure ownership, stale-event rejection, PID-reuse rejection, framing/downmix, bounded captions and include-only source configuration. The simulated A/B stream test exercises the real Python PCM path but **does not prove WASAPI isolation**. See `VERIFICATION.md` for actual host results and remaining Windows gates.
+These are **inert/synthetic** checks of explicit admission, duplicate Start rejection, idempotent Stop, shutdown-failure ownership, stale-event rejection, PID-reuse rejection, framing/downmix and bounded captions. The native activation fixture compiles the actual production admission statements and activation request, retaining their order, against inert API shims. It observes selected A versus distinct worker B/helper C, checks the PID and include-only mode at the `ActivateAudioInterfaceAsync` boundary, requires zero calls for rejected identities/liveness, and kills wrong-worker-target, exclude-tree and identity-guard-bypass mutants. The shims do not exercise SDK layouts, COM, real processes or audio. The separate simulated A/B stream test exercises the real Python PCM path; **neither fixture proves WASAPI isolation**. See `VERIFICATION.md` for actual host results and remaining Windows gates.
 
 ## Shortest Windows acceptance test (not executed here)
 

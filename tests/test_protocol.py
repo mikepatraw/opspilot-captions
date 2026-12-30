@@ -33,6 +33,14 @@ class ProtocolTests(unittest.TestCase):
         self.assertNotIn(unselected, recognizer.received)
         self.assertEqual(events[-1], ('final', 'synthetic selected stream'))
 
+    def test_open_loopback_status_does_not_claim_verified_playback(self):
+        # A header with no PCM is valid: no playback is not an activation error.
+        recognizer = Recognizer()
+        events = []
+        transcribe(io.BytesIO(b'CCPCM01\n'), recognizer, lambda *event: events.append(event))
+        self.assertEqual(events, [('status', 'Process-tree loopback opened; local recognition ready. Playback is unverified.')])
+        self.assertEqual(recognizer.received, [])
+
     def test_failed_activation_never_delivers_audio(self):
         recognizer = Recognizer()
         with self.assertRaises(ValueError):

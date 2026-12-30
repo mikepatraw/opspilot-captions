@@ -20,6 +20,12 @@ with patch.object(ui, 'supported', return_value=True), \
     app = ui.App(root)
     root.update()
     assert root.title().startswith('OpsPilot Captions')
+    def labels(widget):
+        for child in widget.winfo_children():
+            if child.winfo_class() == 'TLabel':
+                yield child.cget('text')
+            yield from labels(child)
+    assert 'Candidate app (playback compatibility is unverified):' in list(labels(root))
     assert app.session.process is None
     app.choice.current(0)
     assert app.session.process is None
@@ -29,6 +35,11 @@ with patch.object(ui, 'supported', return_value=True), \
     worker = app.session.process
     assert worker is not None
     generation = app.session.generation
+    app.mailbox.put(generation, 'status', 'Process-tree loopback opened; local recognition ready. Playback is unverified.')
+    app.poll()
+    assert app.status.get() == 'Process-tree loopback opened; local recognition ready. Playback is unverified.'
+    assert app.session.process is worker  # no text is not an error or capture broadening
+    assert app.text.get('1.0', 'end').strip() == ''
     app.mailbox.put(generation, 'final', 'alpha seven')
     app.poll()
     assert app.text.get('1.0', 'end').strip() == 'alpha seven'

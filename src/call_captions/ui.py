@@ -26,7 +26,7 @@ class App:
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='OpsPilot Captions', font=('Segoe UI', 22, 'bold')).pack(anchor='w')
         ttk.Label(frame, text='Playback from one selected process tree • local speech recognition • no microphone').pack(anchor='w', pady=8)
-        ttk.Label(frame, text='Candidate app (support is confirmed only when native activation succeeds):').pack(anchor='w')
+        ttk.Label(frame, text='Candidate app (playback compatibility is unverified):').pack(anchor='w')
         row = ttk.Frame(frame)
         row.pack(fill='x', pady=4)
         self.choice = ttk.Combobox(row, state='readonly')

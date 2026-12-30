@@ -1,6 +1,21 @@
 # OpsPilot Captions — prototype verification
 
-## Observed results
+## Current 0.1.1 review correction
+
+Tested locally on Linux x86_64 on December 30, 2026. **Windows build/capture, process isolation and call-app compatibility remain unverified.**
+
+- Canonical `PYTHONPATH=src python3 -m unittest discover -s tests -v`: **22 tests / OK**, including four new production-bound activation tests and one status regression. Real Tk synthetic Start/Stop/status/rolling-text/clear/late-event smoke and Python syntax checks also pass.
+- The inert C++ fixture compiles the actual `capture.cpp` admission and activation statements against fake OS APIs. Selected PID **101** (A), unselected recognition-worker PID **202** (B) and helper PID **303** (C) are distinct. The actual activation-call shim observes A and include-only mode; **nine rejected-source cases make zero activations**. Wrong-worker-target, exclude-tree and identity-guard-bypass mutants compile and fail the behavioral oracle. No real process, device, Windows SDK or COM is exercised. Native capture/policy source is unchanged.
+- UI candidate wording now explicitly says playback compatibility is unverified. After the native header, status says loopback opened and playback is unverified. A valid header without PCM returns normally without recognition; the UI can remain active without text. No silence-triggered error or broader capture path was added. Both wording checks failed before correction and passed afterward.
+- `uv build --wheel --out-dir dist`: **built `call_captions-0.1.1-py3-none-any.whl`**. ZIP integrity and RECORD hashes pass; embedded METADATA is `Name: call-captions`, `Version: 0.1.1`. All eight packaged Python sources match the working source. This remains a frontend-only wheel without a native helper/model, not a Windows distribution.
+- Integrated-source scan: **25 publishable files, zero prohibited-reference/secret/unsafe-execution findings, no bundled binaries**. Dependency lock unchanged; it contains external dependency pins, not an application-version field.
+- The public-main checkpoint fetched during integration and the original prototype commit are preserved as ancestors on **local main**, without local reset/rebase/history rewriting. This is not a claim that the latest public lineage is integrated; public-lineage reconciliation remains separate before any publication. The cleaned README is retained and extended with actual 0.1.1/0.1.0 changes. New commits use the project owner's author and committer identity, with no co-author trailers. Nothing is pushed, tagged or released.
+
+The initial fixture run exposed an unused-shim compile warning in the guard-bypass mutation. That was a harness failure, not a killed behavioral mutation; it is retained separately. The corrected mutant still evaluates the shim but bypasses only the identity predicate, then fails because a rejected source reaches activation.
+
+Raw local receipts are retained in the ignored `.verification/rework-*` files, including RED wording checks, the original harness failure, corrected activation/mutation checks, integrated-main tests/UI, wheel build, metadata and source scan. Initial 0.1.0 results below are historical, not fresh 0.1.1 runs. PA acceptance remains separate from these implementer checks.
+
+## Historical 0.1.0 observations
 
 Tested locally on Linux x86_64 on December 30, 2026. **This is not a verified Windows application build or a call-app compatibility claim.**
 
@@ -30,7 +45,7 @@ Exit: **1**. This is a platform/toolchain boundary, not a successful native buil
 
 ## Review and open gates
 
-An independent read-only internal reviewer inspected all 21 staged implementation/test/build/documentation files, read the five raw check receipts and independently reran the 17-test suite. Its verdict was **source-review PASS**, with no confirmed blocking source defect. That verdict is static/synthetic acceptance only; PA's review is separate. This report and the trusted-input caveat were added afterward; production source is unchanged from the reviewed revision.
+At the initial 0.1.0 checkpoint, an independent read-only internal reviewer inspected all 21 then-staged implementation/test/build/documentation files, read five raw check receipts and independently reran the 17-test suite. Its verdict was **source-review PASS**, not Windows/runtime acceptance. PA subsequently demonstrated that those isolation checks missed a wrong-target mutation and requested production-bound activation coverage plus a UI compatibility correction. The 0.1.1 changes above address those findings; the initial verdict is not acceptance of the corrected revision.
 
 Remaining Windows gates:
 
@@ -44,4 +59,4 @@ Remaining Windows gates:
 
 ## Delivery boundary
 
-Local feature-branch source checkpoint only. No push, pull request, tag, release, CI/policy/ACL change, remote target operation or installed-app modification. Display name is **OpsPilot Captions**. README and repository metadata remain PA-owned and were not edited by this implementation.
+Local-main source checkpoint only. No push, pull request, tag, release, CI/policy/ACL change, remote target operation or installed-app modification. Display name is **OpsPilot Captions**. The public README cleanup/history is preserved; its current status and per-version changes were updated locally under the latest direction. Repository metadata is unchanged.

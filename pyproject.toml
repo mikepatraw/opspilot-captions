@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "call-captions"
-version = "0.1.0"
+version = "0.1.1"
 description = "Explicit, process-scoped Windows playback captions"
 requires-python = ">=3.11"
 dependencies = ["vosk==0.3.45"]

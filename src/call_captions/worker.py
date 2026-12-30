@@ -52,7 +52,7 @@ def transcribe(stream, recognizer, publish):
     """Fixed PCM framing, bounded reads; injection seam for inert protocol tests."""
     if stream.read(8) != b'CCPCM01\n':
         raise ValueError('Native capture did not activate.')
-    publish('status', 'Capturing selected process tree; local recognition.')
+    publish('status', 'Process-tree loopback opened; local recognition ready. Playback is unverified.')
     pending = b''
     while True:
         chunk = stream.read(17640)  # at most 100 ms of stereo PCM, may be short on a pipe
