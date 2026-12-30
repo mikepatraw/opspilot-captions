@@ -13,4 +13,8 @@ App-scoped capture isolates playback by application, not by speaker. Anything th
 
 ## Status
 
-Project kickoff. No downloadable build or tested call-app compatibility yet.
+First development version: `0.1.0`. No downloadable Windows build or tested call-app compatibility yet.
+
+## Versioning
+
+The package version is set in `pyproject.toml` in the application source. Use `MAJOR.MINOR.PATCH`: major for breaking changes, minor for features, and patch for fixes. Release tags use `vMAJOR.MINOR.PATCH` and must match the package version and the exact commit used to build the release. A development version is not a release.
