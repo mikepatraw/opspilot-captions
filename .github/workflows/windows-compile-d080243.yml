@@ -1,0 +1,94 @@
+name: Verify pinned Windows compile d080243
+
+on:
+  push:
+    branches: [verify/windows-compile-d080243]
+    paths: [.github/workflows/windows-compile-d080243.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    if: github.repository == 'mikepatraw/opspilot-captions'
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout exact application source (not workflow commit)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: d0802430b420b14c7cf197946dd0429c059eecfb
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+
+      - name: Compile x64 helper and run only inert checks
+        env:
+          EXPECTED_SOURCE: d0802430b420b14c7cf197946dd0429c059eecfb
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $source -ne $env:EXPECTED_SOURCE) { throw 'Source SHA mismatch' }
+          Write-Output "APPLICATION_SOURCE_SHA=$source"
+          Write-Output "WORKFLOW_COMMIT_SHA=$env:WORKFLOW_SHA"
+          Write-Output "WORKFLOW_REF=$env:WORKFLOW_REF"
+          Write-Output "RUNNER_IMAGE=$env:ImageOS $env:ImageVersion"
+          Write-Output "OS_VERSION=$([Environment]::OSVersion.VersionString)"
+          Write-Output "RUNNER_ARCH=$env:RUNNER_ARCH"
+          if ($env:RUNNER_ARCH -ne 'X64') { throw 'Expected hosted x64 runner' }
+
+          # Official image inventory: actions/runner-images ee7766760ec4dcad9825b79ea11308b97c25c89f
+          # images/windows/Windows2022-Readme.md lists VS 2022 and SDK 10.0.22621.0.
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = (& $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'VS 2022 C++ tools unavailable' }
+          Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64 -winsdk=10.0.22621.0'
+          Write-Output "VS_INSTALL=$vs"
+          Write-Output "VS_VERSION=$env:VisualStudioVersion"
+          Write-Output "MSVC_TOOLSET=$env:VCToolsVersion"
+          Write-Output "WINDOWS_SDK=$env:WindowsSDKVersion"
+          if ($env:WindowsSDKVersion.TrimEnd('\') -ne '10.0.22621.0') { throw 'Unexpected Windows SDK' }
+          $compiler = Get-Command cl.exe -ErrorAction Stop
+          Write-Output "COMPILER_PATH=$($compiler.Source)"
+          Write-Output "COMPILER_FILE_VERSION=$((Get-Item $compiler.Source).VersionInfo.FileVersion)"
+          cmake --version
+          if ($LASTEXITCODE -ne 0) { throw 'CMake version query failed' }
+          cmake -S native -B build/native -G 'Visual Studio 17 2022' -A x64 -T v143 -DCMAKE_SYSTEM_VERSION=10.0.22621.0
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
+          cmake --build build/native --config Release --verbose -- /verbosity:normal
+          if ($LASTEXITCODE -ne 0) { throw 'Native compile/link failed' }
+
+          # Hash only. Never execute, attach, install or release the capture helper.
+          $helper = Get-Item build/native/Release/call-captions-capture.exe
+          $hash = (Get-FileHash $helper.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Output "HELPER_BYTES=$($helper.Length)"
+          Write-Output "HELPER_SHA256=$hash"
+          @(
+            "Application source: $source",
+            "Workflow commit: $env:WORKFLOW_SHA",
+            "Native compile/link: PASS",
+            "Helper bytes: $($helper.Length)",
+            "Helper SHA256: $hash",
+            'Capture/audio/runtime isolation: NOT TESTED. No binary uploaded.'
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
+
+          # Separate, existing inert fixtures. No dependency/model installation.
+          cl /nologo /std:c++17 /W4 /WX /EHsc /Bv native/tests/policy_test.cpp /Fe:build/policy-test.exe /Fo:build/policy-test.obj
+          if ($LASTEXITCODE -ne 0) { throw 'Inert policy fixture compile failed' }
+          & ./build/policy-test.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Inert policy fixture failed' }
+          $env:PYTHONPATH = 'src'
+          $env:CXX = $compiler.Source
+          $env:TMPDIR = $env:RUNNER_TEMP
+          python --version
+          if ($LASTEXITCODE -ne 0) { throw 'Python version query failed' }
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { throw 'Inert unit checks failed' }
+          'Inert policy and Python unit checks: PASS (see log for count/skips).' | Add-Content $env:GITHUB_STEP_SUMMARY
