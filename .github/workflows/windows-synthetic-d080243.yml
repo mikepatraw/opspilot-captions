@@ -1,0 +1,33 @@
+name: Windows synthetic acceptance d080243
+on:
+  push:
+    branches: [verify/windows-synthetic-d080243]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.repository == 'mikepatraw/opspilot-captions'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout additive verification route
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          path: route
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Checkout exact unchanged application
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: d0802430b420b14c7cf197946dd0429c059eecfb
+          path: application
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Build, preflight, and conditionally run bounded acceptance
+        run: '& "$env:GITHUB_WORKSPACE/route/verification/windows/run.ps1"'
